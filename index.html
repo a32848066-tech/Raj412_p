@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Private Browser (Demo) — Mobile</title>
+  <style>
+    /* Mobile-first responsive styling */
+    :root{
+      --bg: #0f172a;
+      --card: #0b1220;
+      --accent: #2dd4bf;
+      --muted: #94a3b8;
+      --text: #e6eef6;
+      --danger: #ff7b7b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    body{background:linear-gradient(180deg,#071022 0%, #071a2a 100%);color:var(--text);padding:12px;}
+    .app{
+      max-width:720px;margin:0 auto;border-radius:12px;overflow:hidden;
+      background:linear-gradient(180deg,#07192a 0%, #081226 100%);
+      box-shadow:0 6px 24px rgba(2,6,23,0.6);display:flex;flex-direction:column;height:calc(100vh - 24px);
+    }
+    header{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.03);display:flex;align-items:center;gap:10px}
+    header h1{font-size:16px;margin:0}
+    main{flex:1;display:flex;flex-direction:column;padding:10px;gap:10px;overflow:auto}
+    .bar{display:flex;gap:8px}
+    input[type="text"]{
+      flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+      background:rgba(255,255,255,0.02);color:var(--text);font-size:15px;
+    }
+    button{padding:10px 12px;border-radius:10px;border:none;background:var(--accent);color:#052328;font-weight:600}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.05);color:var(--text)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .row{display:flex;gap:8px;align-items:center}
+    .status {
+      padding:8px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      color:var(--muted);font-size:13px;display:flex;justify-content:space-between;align-items:center;
+    }
+    .switch{
+      display:inline-flex;align-items:center;gap:8px;
+    }
+    .small{font-size:13px;color:var(--muted)}
+    footer{padding:10px;border-top:1px solid rgba(255,255,255,0.03);display:flex;gap:8px;align-items:center;justify-content:space-between}
+    .vpn-indicator{padding:8px 10px;border-radius:8px;background:rgba(45,212,191,0.12);color:var(--accent);font-weight:600}
+    .danger{background:var(--danger);color:#fff}
+    .overlay{
+      position:fixed;inset:0;background:linear-gradient(0deg, rgba(0,0,0,0.6), rgba(0,0,0,0.6));display:none;align-items:center;justify-content:center;padding:20px;
+    }
+    .card{background:#041024;padding:16px;border-radius:12px;max-width:720px;width:100%;color:var(--text);box-shadow:0 10px 40px rgba(2,6,23,0.7)}
+    .muted{color:var(--muted);font-size:13px}
+    @media (min-width:720px){
+      body{background:linear-gradient(180deg,#061225,#041228)}
+      .app{height:720px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Private Browser Demo">
+    <header>
+      <h1>🕶️ Private Browser (Demo)</h1>
+      <div style="margin-left:auto" class="small muted">Mobile-friendly</div>
+    </header>
+
+    <main>
+      <!-- Search Bar -->
+      <div class="bar">
+        <input id="urlInput" type="text" placeholder="Enter URL or search (example: example.com or privacy tools)" autocomplete="off" />
+        <button id="searchBtn">Search</button>
+        <button id="homeBtn" class="btn-ghost">Home</button>
+      </div>
+
+      <!-- Emulated WebView area (iframe for demo) -->
+      <div id="webArea" style="background:#021024;border-radius:10px;border:1px solid rgba(255,255,255,0.03);height:360px;overflow:hidden;display:flex;flex-direction:column">
+        <div style="padding:8px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.02)">
+          <div class="small muted">In-demo page</div>
+          <div style="margin-left:auto" class="small muted">Note: This is an embedded demo, not a full browser engine.</div>
+        </div>
+        <iframe id="demoFrame" src="about:blank" style="border:0;flex:1;background:#081022"></iframe>
+      </div>
+
+      <!-- Status / IP -->
+      <div class="status" aria-live="polite">
+        <div>
+          <div id="ipText">🌐 IP: loading...</div>
+          <div id="countryText" class="muted">Country: -</div>
+        </div>
+        <div style="text-align:right">
+          <div id="vpnStatus" class="vpn-indicator" title="VPN connection status">VPN: unknown</div>
+          <div id="privateStatus" class="muted small">Private mode: off</div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="row">
+          <button id="vpnBtn" class="btn-ghost">🔒 VPN ON/OFF</button>
+        </div>
+
+        <div class="row" style="margin-left:6px">
+          <label class="switch small">
+            <input id="privateToggle" type="checkbox" />
+            <span style="color:var(--text)">🕶️ Private Mode</span>
+          </label>
+        </div>
+
+        <div class="row">
+          <button id="cleanBtn">🧹 Clean & Change IP</button>
+        </div>
+
+        <div class="row">
+          <label class="small muted" title="For demo only">
+            <input id="simulateSwitch" type="checkbox" />
+            Simulate IP change (demo)
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-top:8px" class="muted small">
+        <strong>Important:</strong> A web page cannot directly change your device IP or toggle system VPN. Use the VPN ON/OFF control to see instructions and quickly open VPN setup on your device.
+      </div>
+    </main>
+
+    <footer>
+      <div class="small muted">Built for demo — Connect a VPN app (ProtonVPN/Windscribe) to actually change IP & location.</div>
+      <div>
+        <button id="helpBtn" class="btn-ghost">Help</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Overlay / Modal for VPN instructions -->
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="card">
+      <h3>🔐 How to change your IP / location (mobile)</h3>
+      <ol>
+        <li>Install a VPN app (e.g., ProtonVPN, Windscribe, TunnelBear).</li>
+        <li>Open the VPN app and connect to a server in the country you want.</li>
+        <li>Return to this page and press <strong>Clean & Change IP</strong> (we will re-check IP).</li>
+      </ol>
+      <p class="muted">Tip: On Android you can open <em>Settings → VPN</em> to see installed VPNs. On iOS open <em>Settings → General → VPN & Device Management</em>.</p>
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
+        <button id="openVpnSettings" class="btn-ghost">Open VPN Settings</button>
+        <button id="closeOverlay" class="btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Mobile-friendly privacy browser demo script
+    const urlInput = document.getElementById('urlInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const homeBtn = document.getElementById('homeBtn');
+    const demoFrame = document.getElementById('demoFrame');
+    const ipText = document.getElementById('ipText');
+    const countryText = document.getElementById('countryText');
+    const vpnStatus = document.getElementById('vpnStatus');
+    const vpnBtn = document.getElementById('vpnBtn');
+    const helpBtn = document.getElementById('helpBtn');
+    const overlay = document.getElementById('overlay');
+    const openVpnSettings = document.getElementById('openVpnSettings');
+    const closeOverlay = document.getElementById('closeOverlay');
+    const privateToggle = document.getElementById('privateToggle');
+    const privateStatus = document.getElementById('privateStatus');
+    const cleanBtn = document.getElementById('cleanBtn');
+    const simulateSwitch = document.getElementById('simulateSwitch');
+
+    // Simple helpers
+    function setVpnIndicator(text, active=false){
+      vpnStatus.textContent = 'VPN: ' + text;
+      vpnStatus.style.opacity = active ? '1' : '0.9';
+      vpnStatus.style.background = active ? 'rgba(45,212,191,0.12)' : 'rgba(255,255,255,0.02)';
+      vpnStatus.style.color = active ? 'var(--accent)' : '#cbd5e1';
+    }
+
+    // Initial load
+    setVpnIndicator('unknown', false);
+    updateIpLocation();
+
+    // Search behavior
+    searchBtn.addEventListener('click', () => {
+      const q = urlInput.value.trim();
+      if(!q) return;
+      if(q.startsWith('http://')||q.startsWith('https://')){
+        demoFrame.src = q;
+      } else {
+        demoFrame.src = 'https://duckduckgo.com/?q=' + encodeURIComponent(q);
+      }
+    });
+
+    homeBtn.addEventListener('click', () => {
+      demoFrame.src = 'https://www.google.com';
+      urlInput.value = 'https://www.google.com';
+    });
+
+    // Private mode toggle: manage localStorage/sessionStorage and mark UI
+    privateToggle.addEventListener('change', (e) => {
+      const on = e.target.checked;
+      privateStatus.textContent = on ? 'Private mode: ON' : 'Private mode: OFF';
+      if(on){
+        // disable storing important things: clear current storage and use ephemeral session-only behavior
+        localStorage.clear();
+        sessionStorage.clear();
+        // Note: cannot fully disable cookies from JS for other domains;
+        // we remove cookies for this domain (best-effort)
+        clearCookiesForThisDomain();
+        alert('Private Mode ON — local storage and session storage cleared for this page. Cookies for this site were also removed (best-effort).');
+      } else {
+        alert('Private Mode OFF — normal storage behavior enabled.');
+      }
+    });
+
+    // Clear cookies for current domain (best-effort)
+    function clearCookiesForThisDomain(){
+      try {
+        const cookies = document.cookie.split(';');
+        for (let c of cookies) {
+          const eqPos = c.indexOf('=');
+          const name = eqPos > -1 ? c.substr(0, eqPos).trim() : c.trim();
+          // expire cookie
+          document.cookie = name + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;SameSite=Lax';
+        }
+      } catch(e){}
+    }
+
+    // Clean & Change IP behavior
+    cleanBtn.addEventListener('click', async () => {
+      // 1) Clear page-local data
+      localStorage.clear();
+      sessionStorage.clear();
+      clearCookiesForThisDomain();
+      demoFrame.src = 'about:blank'; // emulate clearing the webview
+      urlInput.value = '';
+      alert('Local data cleared for this page. To actually change your public IP/location, connect a VPN and then press "Clean & Change IP" again to re-check.');
+
+      // 2) If simulate is on, change the displayed IP randomly
+      if(simulateSwitch.checked){
+        simulateIpChange();
+        return;
+      }
+
+      // 3) Try to re-check IP (if user already connected VPN externally)
+      await updateIpLocation();
+      // If IP did not change but user likely intends to connect VPN, show instructions overlay
+      // (We check whether IP is same as before or flagged as no change)
+      // For simplicity we just show the overlay if IP country remains the same as prior check
+      // (We keep a short memory of last country)
+    });
+
+    // Update IP + location via ipapi.co
+    let lastCountry = null;
+    async function updateIpLocation(){
+      ipText.textContent = '🌐 IP: loading...';
+      countryText.textContent = 'Country: -';
+      try {
+        const res = await fetch('https://ipapi.co/json/');
+        if(!res.ok) throw new Error('Network error');
+        const j = await res.json();
+        const ip = j.ip || '-';
+        const country = j.country_name || j.country || 'Unknown';
+        ipText.textContent = '🌐 IP: ' + ip;
+        countryText.textContent = 'Country: ' + country;
+        // update vpn indicator heuristically (if org or ip indicates VPN provider it's complex; we'll just set text)
+        // For demo, we show "connected" if ipapi returns a non-local ip and org present
+        if(j.org && j.org.toLowerCase().includes('vpn')) {
+          setVpnIndicator('connected', true);
+        } else {
+          // we cannot reliably detect VPN from here, so show neutral
+          setVpnIndicator('detected', false);
+        }
+        // store last country
+        lastCountry = country;
+      } catch(err){
+        ipText.textContent = '🌐 IP: -';
+        countryText.textContent = 'Country: -';
+        setVpnIndicator('unknown', false);
+      }
+    }
+
+    // Simulate IP change for demo
+    function simulateIpChange(){
+      const fakeIps = [
+        {ip:'93.184.216.34', country:'United Kingdom'},
+        {ip:'104.21.58.88', country:'United States'},
+        {ip:'185.199.110.153', country:'Germany'},
+        {ip:'203.119.0.1', country:'Bangladesh'}
+      ];
+      const pick = fakeIps[Math.floor(Math.random()*fakeIps.length)];
+      ipText.textContent = '🌐 IP: ' + pick.ip + ' (simulated)';
+      countryText.textContent = 'Country: ' + pick.country;
+      setVpnIndicator('connected', true);
+    }
+
+    // VPN button opens an overlay with instructions (can't toggle system VPN from web)
+    vpnBtn.addEventListener('click', () => {
+      overlay.style.display = 'flex';
+      overlay.setAttribute('aria-hidden', 'false');
+    });
+    helpBtn.addEventListener('click', () => {
+      overlay.style.display = 'flex';
+      overlay.setAttribute('aria-hidden', 'false');
+    });
+    closeOverlay.addEventListener('click', () => {
+      overlay.style.display = 'none';
+      overlay.setAttribute('aria-hidden', 'true');
+    });
+
+    // "Open VPN Settings" tries to open a helpful link for mobile users
+    openVpnSettings.addEventListener('click', () => {
+      // We cannot open device settings from a web page reliably.
+      // Provide quick instructions and links instead.
+      const ua = navigator.userAgent || '';
+      if(/android/i.test(ua)){
+        // Android: show text and link to general knowledge (can't open native settings)
+        window.open('https://support.google.com/android/answer/9075926?hl=en', '_blank');
+      } else if(/iphone|ipad|ipod/i.test(ua)){
+        window.open('https://support.apple.com/guide/iphone/use-vpn-iph3e2e2f9/ios', '_blank');
+      } else {
+        window.open('https://www.howtogeek.com/252671/how-to-set-up-a-vpn-in-windows-10/', '_blank');
+      }
+    });
+
+    // Keep IP updated occasionally (every 60s)
+    setInterval(updateIpLocation, 60000);
+
+    // Attempt to detect "VPN-like" by checking navigator.connection? (limited)
+    // We can't reliably detect VPN; keep indicator neutral
+    setVpnIndicator('unknown', false);
+
+    // Accessibility: Enter key in input triggers search
+    urlInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ searchBtn.click(); }});
+  </script>
+</body>
+</html>
